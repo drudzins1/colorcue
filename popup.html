@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header>
+            <div class="logo-container">
+                <div class="logo-icon">
+                    <img src="icons/icon32.png" alt="ColorCue logo">
+                </div>
+                <h1>ColorCue</h1>
+            </div>
+            <button id="pickButton" class="pick-button" title="Pick a color">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                    <path d="M20.71 5.63l-2.34-2.34a1 1 0 00-1.41 0l-3.12 3.12-1.93-1.91-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12c.4-.4.4-1.03.01-1.42zM6.92 19H5v-1.92l8.06-8.06 1.92 1.92L6.92 19z" fill="currentColor"/>
+                </svg>
+            </button>
+        </header>
+
+        <div class="tabs">
+            <button id="recentTab" class="tab active">Recent</button>
+            <button id="palettesTab" class="tab">Palettes</button>
+        </div>
+
+        <div id="recentContent" class="content active">
+            <div id="recentEmpty" class="empty-state">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                </svg>
+                <strong>No colors yet</strong>
+                <p>Tap the eyedropper to capture colors.</p>
+            </div>
+            <div class="recent-colors"></div>
+            <button id="clearRecent" class="clear-button" style="display:none">Clear All</button>
+        </div>
+
+        <div id="palettesContent" class="content">
+            <div id="palettesEmpty" class="empty-state">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z"/>
+                </svg>
+                <strong>No palettes yet</strong>
+                <p>Create a palette to organize your saved colors.</p>
+            </div>
+            <div class="palettes-list"></div>
+            <button id="createPalette" class="create-palette-button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+                </svg>
+                New Palette
+            </button>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
