@@ -1,17 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
-    let isShiftHeld = false;
     let isPickInProgress = false;
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Shift') {
-            isShiftHeld = true;
-        }
-    });
-    document.addEventListener('keyup', (event) => {
-        if (event.key === 'Shift') {
-            isShiftHeld = false;
-        }
-    });
 
     // Keep the toolbar icon readable on both light/dark browser themes.
     applyToolbarIconTheme(window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -53,14 +41,15 @@ document.addEventListener('DOMContentLoaded', function () {
         pickButton.disabled = true;
         pickButton.style.opacity = '0.75';
 
-        const multiPickMode = event.shiftKey || isShiftHeld;
+        let continueMultiPick = event.shiftKey || await getGlobalShiftState();
 
         try {
             do {
                 const eyeDropper = new EyeDropper();
                 const result = await eyeDropper.open();
                 await saveRecentColor(result.sRGBHex);
-            } while (multiPickMode && isShiftHeld);
+                continueMultiPick = continueMultiPick && await getGlobalShiftState();
+            } while (continueMultiPick);
         } catch (err) {
             // User cancelled or browser unsupported — stop the sequence silently
         } finally {
@@ -102,6 +91,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
 function closeAllDropdowns() {
     document.querySelectorAll('.palette-dropdown.active').forEach(d => d.classList.remove('active'));
+}
+
+function getGlobalShiftState() {
+    return new Promise((resolve) => {
+        chrome.runtime.sendMessage({ type: 'getShiftState' }, (response) => {
+            if (chrome.runtime.lastError || !response) {
+                resolve(false);
+                return;
+            }
+            resolve(Boolean(response.isShiftHeld));
+        });
+    });
 }
 
 function saveRecentColor(color) {
@@ -150,7 +151,7 @@ function displayRecentColors() {
                 <div class="hover-actions">
                     <button class="icon-btn add-to-palette" title="Add to palette">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+                            <path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8Zm-5.5 9A1.5 1.5 0 1 1 6.5 9a1.5 1.5 0 0 1 0 3Zm3-4A1.5 1.5 0 1 1 9.5 5a1.5 1.5 0 0 1 0 3Zm5 0A1.5 1.5 0 1 1 14.5 5a1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/>
                         </svg>
                     </button>
                     <button class="icon-btn danger delete-color" title="Remove">
@@ -247,15 +248,25 @@ function displayPalettes() {
             const swatches = colors
                 .map(c => `<div class="color-square" style="background-color:${c}" title="${c.toUpperCase()}"></div>`)
                 .join('');
-            const gridContent = swatches || '<span class="palette-empty-hint">No colors yet — add some from Recent</span>';
+            const hasColors = colors.length > 0;
+            const gridContent = hasColors
+                ? swatches
+                : `
+                    <div class="palette-empty-state">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.42-4.03-8-9-8Z"/>
+                        </svg>
+                        <span class="palette-empty-hint">No colors yet — add from Recent</span>
+                    </div>
+                `;
 
             card.innerHTML = `
                 <div class="palette-header">
                     <input type="text" class="palette-name-input" value="${escapeHtml(palette.name)}">
                     <div class="palette-actions">
-                        <button class="action-btn copy" title="Copy all colors">
+                        <button class="action-btn copy" title="Duplicate palette">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                                <path d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1Zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2Zm0 16H8V7h11v14Z"/>
                             </svg>
                         </button>
                         <button class="action-btn delete" title="Delete palette">
@@ -265,7 +276,7 @@ function displayPalettes() {
                         </button>
                     </div>
                 </div>
-                <div class="color-grid">${gridContent}</div>
+                <div class="color-grid ${hasColors ? '' : 'is-empty'}">${gridContent}</div>
             `;
 
             // Rename palette
@@ -283,11 +294,20 @@ function displayPalettes() {
                 }
             });
 
-            // Copy palette hex values
+            // Duplicate palette
             card.querySelector('.copy').addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (colors.length === 0) return;
-                navigator.clipboard.writeText(colors.map(c => c.toUpperCase()).join(', '));
+                chrome.storage.local.get(['palettes'], (d) => {
+                    const ps = Array.isArray(d.palettes) ? d.palettes : [];
+                    if (!ps[index]) return;
+                    const source = ps[index];
+                    const duplicate = {
+                        name: `${source.name} Copy`,
+                        colors: Array.isArray(source.colors) ? [...source.colors] : []
+                    };
+                    ps.splice(index + 1, 0, duplicate);
+                    chrome.storage.local.set({ palettes: ps }, displayPalettes);
+                });
             });
 
             // Delete palette
